@@ -7,6 +7,8 @@ function Clients() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [activationToken, setActivationToken] = useState("");
@@ -17,15 +19,25 @@ function Clients() {
       const response = await axiosInstance.get("/clients");
       setClients(response.data);
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Could not load clients."
-      );
+      setMessage(error.response?.data?.message || "Could not load clients.");
     }
   };
 
   useEffect(() => {
     fetchClients();
   }, []);
+
+  const filteredClients = clients.filter((client) => {
+    const matchesSearch =
+      client.name?.toLowerCase().includes(search.toLowerCase()) ||
+      client.email?.toLowerCase().includes(search.toLowerCase()) ||
+      client.phone?.includes(search);
+
+    const matchesStatus =
+      statusFilter === "All" || client.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
 
   const handleAddClient = async (e) => {
     e.preventDefault();
@@ -34,27 +46,19 @@ function Clients() {
     setActivationToken("");
 
     try {
-      await axiosInstance.post("/clients", {
-        name,
-        email,
-        phone,
-      });
-
+      await axiosInstance.post("/clients", { name, email, phone });
       setName("");
       setEmail("");
       setPhone("");
       setMessage("Client added successfully!");
       fetchClients();
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Failed to add client."
-      );
+      setMessage(error.response?.data?.message || "Failed to add client.");
     } finally {
       setLoading(false);
     }
   };
 
-  // Generate client activation token
   const handleActivateClient = async (clientId) => {
     setMessage("");
     setActivationToken("");
@@ -66,13 +70,10 @@ function Clients() {
       );
 
       setActivationToken(response.data.activationToken);
-      setMessage(
-        "Activation token generated successfully! It expires in 30 minutes."
-      );
+      setMessage("Activation token generated successfully! It expires in 30 minutes.");
     } catch (error) {
       setMessage(
-        error.response?.data?.message ||
-        "Could not generate activation token."
+        error.response?.data?.message || "Could not generate activation token."
       );
     } finally {
       setActivatingClient("");
@@ -90,9 +91,7 @@ function Clients() {
       setActivationToken("");
       fetchClients();
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Failed to delete client."
-      );
+      setMessage(error.response?.data?.message || "Failed to delete client.");
     }
   };
 
@@ -106,16 +105,8 @@ function Clients() {
       {activationToken && (
         <div style={styles.tokenBox}>
           <h3>Client Activation Token</h3>
-
           <p>Copy this token and provide it privately to your test client.</p>
-
-          <textarea
-            value={activationToken}
-            readOnly
-            rows={3}
-            style={styles.tokenInput}
-          />
-
+          <textarea value={activationToken} readOnly rows={3} style={styles.tokenInput} />
           <button
             type="button"
             onClick={() => {
@@ -125,54 +116,56 @@ function Clients() {
           >
             Copy Token
           </button>
-
           <p style={styles.warning}>
-            This token expires in 30 minutes and can only be used once.
-            Keep it private.
+            This token expires in 30 minutes and can only be used once. Keep it private.
           </p>
         </div>
       )}
 
       <form onSubmit={handleAddClient} style={styles.form}>
         <h2>Add New Client</h2>
-
-        <input
-          placeholder="Client Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-
-        <input
-          type="email"
-          placeholder="Email Address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        <input
-          placeholder="Phone Number"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-
+        <input placeholder="Client Name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <button type="submit" disabled={loading}>
           {loading ? "Adding..." : "Add Client"}
         </button>
       </form>
 
       <section style={styles.list}>
-        <h2>Client List ({clients.length})</h2>
+        <h2>Client List ({filteredClients.length} of {clients.length})</h2>
 
-        {clients.length === 0 ? (
-          <p>No clients added yet.</p>
+        <div style={styles.filters}>
+          <input
+            placeholder="Search by name, email or phone..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={styles.search}
+          />
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            style={styles.search}
+          >
+            <option value="All">All Clients</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        {filteredClients.length === 0 ? (
+          <p>No matching clients found.</p>
         ) : (
-          clients.map((client) => (
+          filteredClients.map((client) => (
             <div key={client._id} style={styles.client}>
               <div>
                 <h3>{client.name}</h3>
                 <p>{client.email || "No email"}</p>
                 <p>{client.phone || "No phone number"}</p>
+                <p>
+                  Status: <strong>{client.status || "Active"}</strong>
+                </p>
 
                 <button
                   type="button"
@@ -180,16 +173,11 @@ function Clients() {
                   disabled={activatingClient === client._id || !client.email}
                   onClick={() => handleActivateClient(client._id)}
                 >
-                  {activatingClient === client._id
-                    ? "Generating..."
-                    : "Activate Client Account"}
+                  {activatingClient === client._id ? "Generating..." : "Activate Client Account"}
                 </button>
               </div>
 
-              <button
-                style={styles.deleteButton}
-                onClick={() => handleDelete(client._id)}
-              >
+              <button style={styles.deleteButton} onClick={() => handleDelete(client._id)}>
                 Delete
               </button>
             </div>
@@ -207,10 +195,7 @@ const styles = {
     background: "#f4f7f6",
     fontFamily: "Arial, sans-serif",
   },
-  message: {
-    margin: "15px 0",
-    color: "#28645e",
-  },
+  message: { margin: "15px 0", color: "#28645e" },
   form: {
     background: "white",
     padding: "25px",
@@ -221,8 +206,19 @@ const styles = {
     flexDirection: "column",
     gap: "15px",
   },
-  list: {
-    marginTop: "30px",
+  list: { marginTop: "30px" },
+  filters: {
+    display: "flex",
+    gap: "12px",
+    flexWrap: "wrap",
+    marginTop: "15px",
+  },
+  search: {
+    padding: "12px",
+    border: "1px solid #ccc",
+    borderRadius: "6px",
+    flex: "1",
+    minWidth: "180px",
   },
   client: {
     background: "white",
@@ -264,10 +260,7 @@ const styles = {
     boxSizing: "border-box",
     overflowWrap: "anywhere",
   },
-  warning: {
-    color: "#9a3412",
-    fontSize: "13px",
-  },
+  warning: { color: "#9a3412", fontSize: "13px" },
 };
 
 export default Clients;

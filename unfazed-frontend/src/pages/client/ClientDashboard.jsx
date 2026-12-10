@@ -28,6 +28,10 @@ function ClientDashboard() {
 
       <ul>
         <li>
+          <Link to="/client-intake">My Intake Form</Link>
+        </li>
+
+        <li>
           <Link to="/client-appointments">My Appointments</Link>
         </li>
 

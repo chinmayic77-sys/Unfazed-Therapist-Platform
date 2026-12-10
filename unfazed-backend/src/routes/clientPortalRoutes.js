@@ -11,11 +11,17 @@ const {
   sendClientMessage,
   getClientNotifications,
   markClientNotificationAsRead,
+  getClientIntake,
+  submitClientIntake,
 } = require("../controllers/clientPortalController");
 
 const {
   getMyPackages,
 } = require("../controllers/clientPackageController");
+
+// Client intake form
+router.get("/intake", clientAuthMiddleware, getClientIntake);
+router.put("/intake", clientAuthMiddleware, submitClientIntake);
 
 // Shared Notes
 router.get("/shared-notes", clientAuthMiddleware, getSharedNotes);
@@ -39,4 +45,3 @@ router.put(
 );
 
 module.exports = router;
-

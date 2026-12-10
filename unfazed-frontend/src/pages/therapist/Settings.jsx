@@ -8,6 +8,10 @@ function Settings() {
     name: "",
     email: "",
     phone: "",
+    slug: "",
+    bio: "",
+    specializations: "",
+    languages: "",
   });
 
   const [loading, setLoading] = useState(true);
@@ -15,21 +19,27 @@ function Settings() {
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState("");
 
+  const publicProfileUrl = profile.slug
+    ? `${window.location.origin}/${profile.slug}`
+    : "";
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         const response = await axiosInstance.get("/auth/profile");
+        const therapist = response.data.therapist;
 
         setProfile({
-          name: response.data.therapist?.name || "",
-          email: response.data.therapist?.email || "",
-          phone: response.data.therapist?.phone || "",
+          name: therapist?.name || "",
+          email: therapist?.email || "",
+          phone: therapist?.phone || "",
+          slug: therapist?.slug || "",
+          bio: therapist?.bio || "",
+          specializations: therapist?.specializations?.join(", ") || "",
+          languages: therapist?.languages?.join(", ") || "",
         });
       } catch (error) {
-        setNotice(
-          error.response?.data?.message ||
-            "Could not load profile. Please check the backend profile API."
-        );
+        setNotice("Could not load profile.");
         setNoticeType("error");
       } finally {
         setLoading(false);
@@ -52,14 +62,41 @@ function Settings() {
     setNotice("");
 
     try {
-      await axiosInstance.put("/auth/profile", profile);
+      // Update personal information
+      const response = await axiosInstance.put("/auth/profile", {
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
+      });
+
+      // Update public profile information
+      await axiosInstance.put("/therapists/profile", {
+        name: profile.name,
+        bio: profile.bio,
+        specializations: profile.specializations
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        languages: profile.languages
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+      });
+
+      const therapist = response.data.therapist;
+
+      setProfile((previous) => ({
+        ...previous,
+        name: therapist?.name || previous.name,
+        email: therapist?.email || previous.email,
+        phone: therapist?.phone || previous.phone,
+      }));
 
       setNotice("Profile updated successfully!");
       setNoticeType("success");
     } catch (error) {
       setNotice(
-        error.response?.data?.message ||
-          "Could not update profile. Please try again."
+        error.response?.data?.message || "Could not update profile."
       );
       setNoticeType("error");
     } finally {
@@ -67,12 +104,19 @@ function Settings() {
     }
   };
 
+  const copyProfileLink = async () => {
+    try {
+      await navigator.clipboard.writeText(publicProfileUrl);
+      setNotice("Public profile link copied!");
+      setNoticeType("success");
+    } catch {
+      setNotice("Could not copy the link.");
+      setNoticeType("error");
+    }
+  };
+
   if (loading) {
-    return (
-      <div style={styles.container}>
-        <p>Loading settings...</p>
-      </div>
-    );
+    return <div style={styles.container}>Loading settings...</div>;
   }
 
   return (
@@ -101,12 +145,11 @@ function Settings() {
         </div>
       )}
 
-      <section style={styles.profileCard}>
+      <section style={styles.card}>
         <div style={styles.profileHeading}>
           <div style={styles.avatar}>
             {(profile.name || "T").charAt(0).toUpperCase()}
           </div>
-
           <div>
             <h2>{profile.name || "Therapist Profile"}</h2>
             <p>Therapist Account</p>
@@ -115,64 +158,107 @@ function Settings() {
 
         <form onSubmit={handleSubmit} style={styles.form}>
           <h2>Profile Settings</h2>
-          <p style={styles.description}>
-            Update your personal and contact information.
-          </p>
+          <p>Update your personal and contact information.</p>
 
-          <label style={styles.label}>Full Name</label>
+          <label>Full Name</label>
           <input
-            type="text"
             name="name"
             value={profile.name}
             onChange={handleChange}
             style={styles.input}
-            placeholder="Enter your full name"
             required
           />
 
-          <label style={styles.label}>Email Address</label>
+          <label>Email Address</label>
           <input
             type="email"
             name="email"
             value={profile.email}
             onChange={handleChange}
             style={styles.input}
-            placeholder="Enter your email address"
             required
           />
 
-          <label style={styles.label}>Phone Number</label>
+          <label>Phone Number</label>
           <input
-            type="tel"
             name="phone"
             value={profile.phone}
             onChange={handleChange}
             style={styles.input}
-            placeholder="Enter your phone number"
           />
 
-          <button
-            type="submit"
-            style={styles.button}
-            disabled={saving}
-          >
+          <h2>Public Profile Information</h2>
+
+          <label>Professional Bio</label>
+          <textarea
+            name="bio"
+            value={profile.bio}
+            onChange={handleChange}
+            placeholder="Write a short introduction about yourself..."
+            style={styles.textarea}
+            rows="4"
+          />
+
+          <label>Specializations</label>
+          <input
+            name="specializations"
+            value={profile.specializations}
+            onChange={handleChange}
+            placeholder="Anxiety, Stress Management, Counselling"
+            style={styles.input}
+          />
+          <small>Separate each specialization with a comma.</small>
+
+          <label>Languages</label>
+          <input
+            name="languages"
+            value={profile.languages}
+            onChange={handleChange}
+            placeholder="English, Kannada, Hindi"
+            style={styles.input}
+          />
+          <small>Separate each language with a comma.</small>
+
+          <button type="submit" style={styles.button} disabled={saving}>
             {saving ? "Saving..." : "Save Changes"}
           </button>
         </form>
       </section>
 
-      <section style={styles.infoCard}>
+      <section style={styles.card}>
+        <h2>Public Therapist Profile</h2>
+        <p>Share your public profile link with potential clients.</p>
+
+        {profile.slug && (
+          <>
+            <p style={styles.profileUrl}>{publicProfileUrl}</p>
+
+            <div style={styles.linkActions}>
+              <a
+                href={publicProfileUrl}
+                target="_blank"
+                rel="noreferrer"
+                style={styles.linkButton}
+              >
+                View Public Profile
+              </a>
+
+              <button
+                onClick={copyProfileLink}
+                style={styles.copyButton}
+                type="button"
+              >
+                Copy Profile Link
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section style={styles.card}>
         <h2>Account Information</h2>
-        <p>
-          <strong>Account Type:</strong> Therapist
-        </p>
-        <p>
-          <strong>Platform:</strong> Unfazed
-        </p>
-        <p>
-          Your account information is managed securely through
-          your therapist account.
-        </p>
+        <p><strong>Account Type:</strong> Therapist</p>
+        <p><strong>Platform:</strong> Unfazed</p>
       </section>
     </div>
   );
@@ -185,17 +271,15 @@ const styles = {
     background: "#f4f7f6",
     fontFamily: "Arial, sans-serif",
   },
-
   header: {
+    maxWidth: "850px",
+    margin: "auto",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     flexWrap: "wrap",
     gap: "15px",
-    maxWidth: "900px",
-    margin: "auto",
   },
-
   backButton: {
     background: "#397d75",
     color: "white",
@@ -203,23 +287,20 @@ const styles = {
     borderRadius: "7px",
     textDecoration: "none",
   },
-
-  profileCard: {
+  card: {
     maxWidth: "850px",
-    margin: "30px auto",
-    background: "white",
+    margin: "25px auto",
     padding: "25px",
+    background: "white",
     borderRadius: "12px",
     boxShadow: "0 2px 8px #ddd",
   },
-
   profileHeading: {
     display: "flex",
     alignItems: "center",
     gap: "18px",
     marginBottom: "25px",
   },
-
   avatar: {
     width: "60px",
     height: "60px",
@@ -232,31 +313,27 @@ const styles = {
     fontSize: "25px",
     fontWeight: "bold",
   },
-
   form: {
     display: "flex",
     flexDirection: "column",
     gap: "12px",
   },
-
-  description: {
-    color: "#777",
-    marginTop: "-8px",
-  },
-
-  label: {
-    fontWeight: "bold",
-  },
-
   input: {
     width: "100%",
     padding: "12px",
     border: "1px solid #ccc",
     borderRadius: "6px",
     boxSizing: "border-box",
-    fontSize: "14px",
   },
-
+  textarea: {
+    width: "100%",
+    padding: "12px",
+    border: "1px solid #ccc",
+    borderRadius: "6px",
+    boxSizing: "border-box",
+    resize: "vertical",
+    fontFamily: "Arial",
+  },
   button: {
     padding: "13px",
     background: "#397d75",
@@ -264,36 +341,46 @@ const styles = {
     border: "none",
     borderRadius: "6px",
     cursor: "pointer",
-    fontSize: "15px",
-    marginTop: "10px",
+    marginTop: "12px",
   },
-
   notice: {
     maxWidth: "850px",
     margin: "20px auto",
     padding: "13px",
     borderRadius: "7px",
-    fontWeight: "bold",
   },
-
   successNotice: {
     background: "#e3f5ec",
     color: "#24734b",
   },
-
   errorNotice: {
     background: "#fdeaea",
     color: "#b52b2b",
   },
-
-  infoCard: {
-    maxWidth: "850px",
-    margin: "25px auto",
-    background: "white",
-    padding: "25px",
-    borderRadius: "12px",
-    boxShadow: "0 2px 8px #ddd",
-    lineHeight: "1.7",
+  profileUrl: {
+    padding: "12px",
+    background: "#f1f5f4",
+    overflowWrap: "anywhere",
+  },
+  linkActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "12px",
+  },
+  linkButton: {
+    background: "#397d75",
+    color: "white",
+    padding: "12px 16px",
+    borderRadius: "6px",
+    textDecoration: "none",
+  },
+  copyButton: {
+    background: "#e5eeee",
+    color: "#245b55",
+    border: "none",
+    padding: "12px 16px",
+    borderRadius: "6px",
+    cursor: "pointer",
   },
 };
 

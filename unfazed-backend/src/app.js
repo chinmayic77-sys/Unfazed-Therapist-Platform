@@ -7,6 +7,7 @@ const clientAuthRoutes = require("./routes/clientAuthRoutes");
 const clientActivationRoutes = require("./routes/clientActivationRoutes");
 const clientRoutes = require("./routes/clientRoutes");
 const clientPortalRoutes = require("./routes/clientPortalRoutes");
+const therapistRoutes = require("./routes/therapistRoutes");
 
 const appointmentRoutes = require("./routes/appointmentRoutes");
 const clinicalNoteRoutes = require("./routes/clinicalNoteRoutes");
@@ -30,6 +31,9 @@ app.use("/api/client-activation", clientActivationRoutes);
 // Client Routes
 app.use("/api/clients", clientRoutes);
 app.use("/api/client-portal", clientPortalRoutes);
+
+// Therapist Profile Routes
+app.use("/api/therapists", therapistRoutes);
 
 // Therapist Module Routes
 app.use("/api/appointments", appointmentRoutes);

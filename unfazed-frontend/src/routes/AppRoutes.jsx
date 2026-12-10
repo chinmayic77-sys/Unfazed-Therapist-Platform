@@ -12,6 +12,7 @@ import ClientAppointments from "../pages/client/ClientAppointments";
 import ClientPackages from "../pages/client/ClientPackages";
 import ClientMessages from "../pages/client/ClientMessages";
 import ClientNotifications from "../pages/client/ClientNotifications";
+import ClientIntake from "../pages/client/ClientIntake";
 
 import Dashboard from "../pages/therapist/Dashboard";
 import Clients from "../pages/therapist/Clients";
@@ -25,11 +26,14 @@ import Notifications from "../pages/therapist/Notifications";
 import Analytics from "../pages/therapist/Analytics";
 import Settings from "../pages/therapist/Settings";
 
+import PublicProfile from "../pages/public/PublicProfile";
+
 function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" />} />
+        {/* Home */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
 
         {/* Authentication */}
         <Route path="/login" element={<Login />} />
@@ -39,6 +43,7 @@ function AppRoutes() {
         <Route path="/client-activate" element={<ClientActivation />} />
         <Route path="/client-login" element={<ClientLogin />} />
         <Route path="/client-dashboard" element={<ClientDashboard />} />
+        <Route path="/client-intake" element={<ClientIntake />} />
         <Route path="/client-shared-notes" element={<SharedNotes />} />
         <Route path="/client-appointments" element={<ClientAppointments />} />
         <Route path="/client-packages" element={<ClientPackages />} />
@@ -55,19 +60,20 @@ function AppRoutes() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/packages" element={<Packages />} />
-
         <Route
           path="/client-packages-management"
           element={<ClientPackagesManagement />}
         />
-
         <Route path="/messages" element={<Messages />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/settings" element={<Settings />} />
 
+        {/* Public Therapist Profile */}
+        <Route path="/:slug" element={<PublicProfile />} />
+
         {/* Invalid URL */}
-        <Route path="*" element={<Navigate to="/login" />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
